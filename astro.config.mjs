@@ -1,6 +1,6 @@
-import sitemap from "@astrojs/sitemap";
-import mdx from "@astrojs/mdx";
 import { unified } from "@astrojs/markdown-remark";
+import mdx from "@astrojs/mdx";
+import sitemap from "@astrojs/sitemap";
 import svelte, { vitePreprocess } from "@astrojs/svelte";
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
@@ -9,79 +9,97 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, fontProviders } from "astro/config";
 import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
+import { pluginLanguageLogo } from "ec-lang-logo";
+import "katex/dist/contrib/mhchem.mjs";
 import { oddmisc } from "oddmisc";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
+import rehypeCodeGroup from "rehype-code-group";
 import rehypeComponents from "rehype-components";
-import rehypeExternalLinks from "rehype-external-links";
 import rehypeKatex from "rehype-katex";
 import rehypeSlug from "rehype-slug";
 import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
 
+import {
+  expressiveCodeConfig,
+  markdownConfig,
+  permalinkConfig,
+  siteConfig,
+} from "./src/config/index.ts";
 import { buildIconInclude } from "./src/plugins/astro-icon-include.mjs";
-import { siteConfig } from "./src/config/index.ts";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
 import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badge.ts";
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
 import { ImageGridComponent } from "./src/plugins/rehype-component-image-grid.mjs";
-import { rehypeImageWidth } from "./src/plugins/rehype-image-width.mjs";
+import { rehypeContentLinks } from "./src/plugins/rehype-content-links.mjs";
+import { rehypeMarkdownImages } from "./src/plugins/rehype-markdown-images.mjs";
 import { rehypeMermaid } from "./src/plugins/rehype-mermaid.mjs";
+import { rehypePlantuml } from "./src/plugins/rehype-plantuml.mjs";
 import { rehypeWrapTable } from "./src/plugins/rehype-wrap-table.mjs";
+import { remarkAutoImageGrid } from "./src/plugins/remark-auto-image-grid.mjs";
 import { remarkContent } from "./src/plugins/remark-content.mjs";
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkEscapeNumericColons } from "./src/plugins/remark-escape-numeric-colons.mjs";
 import { remarkFixGithubAdmonitions } from "./src/plugins/remark-fix-github-admonitions.js";
+import { remarkMarkSectionized } from "./src/plugins/remark-mark-sectionized.mjs";
 import { remarkMermaid } from "./src/plugins/remark-mermaid.js";
+import { remarkPlantuml } from "./src/plugins/remark-plantuml.mjs";
+import { remarkWikiLink } from "./src/plugins/remark-wiki-link.mjs";
+import { resolveFontMode } from "./src/utils/fontMode.ts";
+
+const customFontsEnabled = resolveFontMode(siteConfig) === "custom";
 
 // https://astro.build/config
 export default defineConfig({
-  fonts: [
-    {
-      name: "JetBrains Mono",
-      cssVariable: "--font-jetbrains-mono",
-      provider: fontProviders.fontsource(),
-      styles: ["normal", "italic"],
-    },
-    {
-      name: "ZenMaruGothic-Medium",
-      cssVariable: "--font-body",
-      provider: fontProviders.local(),
-      options: {
-        variants: [
-          {
-            src: ["./src/assets/fonts/ZenMaruGothic-Medium.ttf"],
-            weight: "500",
-            style: "normal",
+  fonts: customFontsEnabled
+    ? [
+        {
+          name: "JetBrains Mono",
+          cssVariable: "--font-jetbrains-mono",
+          provider: fontProviders.fontsource(),
+          styles: ["normal", "italic"],
+        },
+        {
+          name: "ZenMaruGothic-Medium",
+          cssVariable: "--font-body",
+          provider: fontProviders.local(),
+          options: {
+            variants: [
+              {
+                src: ["./src/assets/fonts/ZenMaruGothic-Medium.woff2"],
+                weight: "500",
+                style: "normal",
+              },
+            ],
           },
-        ],
-      },
-      // These variables are composed into --font-sans below. Keep their
-      // fallback lists empty; otherwise a system fallback after this Latin
-      // font prevents the following CJK font from ever being considered.
-      fallbacks: [],
-      optimizedFallbacks: false,
-    },
-    {
-      name: "Loli",
-      cssVariable: "--font-cjk",
-      provider: fontProviders.local(),
-      options: {
-        variants: [
-          {
-            src: ["./src/assets/fonts/loli.ttf"],
-            weight: "400",
-            style: "normal",
+          // These variables are composed into --font-sans below. Keep their
+          // fallback lists empty; otherwise a system fallback after this Latin
+          // font prevents the following CJK font from ever being considered.
+          fallbacks: [],
+          optimizedFallbacks: false,
+        },
+        {
+          name: "Loli",
+          cssVariable: "--font-cjk",
+          provider: fontProviders.local(),
+          options: {
+            variants: [
+              {
+                src: ["./src/assets/fonts/loli.woff2"],
+                weight: "400",
+                style: "normal",
+              },
+            ],
           },
-        ],
-      },
-      // The final system fallback belongs to --font-sans, not this partial
-      // CJK font stack.
-      fallbacks: [],
-      optimizedFallbacks: false,
-    },
-  ],
+          // The final system fallback belongs to --font-sans, not this partial
+          // CJK font stack.
+          fallbacks: [],
+          optimizedFallbacks: false,
+        },
+      ]
+    : [],
 
   site: siteConfig.siteURL,
   base: "/",
