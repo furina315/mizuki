@@ -138,22 +138,33 @@ export default defineConfig({
       animateHistoryBrowsing: false,
       skipPopStateHandling: (event) => {
         // 跳过锚点链接的处理，让浏览器原生处理
-        return event.state && event.state.url && event.state.url.includes("#");
+        return event.state?.url?.includes("#");
       },
     }),
     icon({
       include: buildIconInclude(),
     }),
     expressiveCode({
-      themes: ["github-light", "github-dark"],
+      themes: [expressiveCodeConfig.lightTheme, expressiveCodeConfig.darkTheme],
       plugins: [
         pluginCollapsibleSections(),
         pluginLineNumbers(),
-        pluginLanguageBadge(),
+        ...(expressiveCodeConfig.languageBadge.enable
+          ? [pluginLanguageBadge()]
+          : []),
+        ...(expressiveCodeConfig.languageLogo.enable
+          ? [
+              pluginLanguageLogo({
+                color: expressiveCodeConfig.languageLogo.color ?? "mono",
+                excludedLangs:
+                  expressiveCodeConfig.languageLogo.excludedLangs ?? [],
+              }),
+            ]
+          : []),
         pluginCustomCopyButton(),
       ],
       defaultProps: {
-        wrap: true,
+        wrap: expressiveCodeConfig.defaultWrap,
         overridesByLang: {
           shellsession: { showLineNumbers: false },
           bash: { frame: "code" },
@@ -168,7 +179,7 @@ export default defineConfig({
         borderColor: "none",
         codeFontSize: "0.875rem",
         codeFontFamily:
-          "var(--font-jetbrains-mono), SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+          "var(--font-jetbrains-mono, ui-monospace), SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
         codeLineHeight: "1.5rem",
         frames: {
           editorBackground: "var(--codeblock-bg)",
@@ -205,22 +216,44 @@ export default defineConfig({
         remarkFixGithubAdmonitions,
         remarkDirective,
         remarkEscapeNumericColons,
-        remarkSectionize,
+        ...(markdownConfig.wikiLink.enable
+          ? [
+              [
+                remarkWikiLink,
+                {
+                  ...markdownConfig.wikiLink,
+                  permalink: permalinkConfig,
+                  imageApi: siteConfig.banner.imageApi,
+                  noReferrerDomains:
+                    siteConfig.imageOptimization?.noReferrerDomains ?? [],
+                },
+              ],
+            ]
+          : []),
+        ...(markdownConfig.autoImageGrid.enable
+          ? [[remarkAutoImageGrid, markdownConfig.autoImageGrid]]
+          : []),
         parseDirectiveNode,
         remarkMermaid,
+        [remarkPlantuml, markdownConfig.plantuml],
+        remarkSectionize,
+        remarkMarkSectionized,
       ],
       rehypePlugins: [
         rehypeKatex,
         [
-          rehypeExternalLinks,
+          rehypeContentLinks,
           {
+            siteUrl: siteConfig.siteURL,
             target: "_blank",
             rel: ["nofollow", "noopener", "noreferrer"],
           },
         ],
         rehypeSlug,
+        ...(expressiveCodeConfig.codeGroup.enable ? [rehypeCodeGroup] : []),
         rehypeWrapTable,
         rehypeMermaid,
+        rehypePlantuml,
         [
           rehypeComponents,
           {
@@ -232,6 +265,28 @@ export default defineConfig({
               important: (x, y) => AdmonitionComponent(x, y, "important"),
               caution: (x, y) => AdmonitionComponent(x, y, "caution"),
               warning: (x, y) => AdmonitionComponent(x, y, "warning"),
+              info: (x, y) => AdmonitionComponent(x, y, "note"),
+              abstract: (x, y) => AdmonitionComponent(x, y, "note"),
+              summary: (x, y) => AdmonitionComponent(x, y, "note"),
+              tldr: (x, y) => AdmonitionComponent(x, y, "note"),
+              todo: (x, y) => AdmonitionComponent(x, y, "note"),
+              hint: (x, y) => AdmonitionComponent(x, y, "tip"),
+              success: (x, y) => AdmonitionComponent(x, y, "tip"),
+              check: (x, y) => AdmonitionComponent(x, y, "tip"),
+              done: (x, y) => AdmonitionComponent(x, y, "tip"),
+              question: (x, y) => AdmonitionComponent(x, y, "important"),
+              help: (x, y) => AdmonitionComponent(x, y, "important"),
+              faq: (x, y) => AdmonitionComponent(x, y, "important"),
+              attention: (x, y) => AdmonitionComponent(x, y, "warning"),
+              failure: (x, y) => AdmonitionComponent(x, y, "caution"),
+              fail: (x, y) => AdmonitionComponent(x, y, "caution"),
+              missing: (x, y) => AdmonitionComponent(x, y, "caution"),
+              danger: (x, y) => AdmonitionComponent(x, y, "caution"),
+              error: (x, y) => AdmonitionComponent(x, y, "caution"),
+              bug: (x, y) => AdmonitionComponent(x, y, "caution"),
+              example: (x, y) => AdmonitionComponent(x, y, "note"),
+              quote: (x, y) => AdmonitionComponent(x, y, "note"),
+              cite: (x, y) => AdmonitionComponent(x, y, "note"),
             },
           },
         ],
@@ -253,7 +308,13 @@ export default defineConfig({
             },
           },
         ],
-        rehypeImageWidth,
+        [
+          rehypeMarkdownImages,
+          {
+            noReferrerDomains:
+              siteConfig.imageOptimization?.noReferrerDomains ?? [],
+          },
+        ],
       ],
     }),
   },
