@@ -41,6 +41,9 @@ const {
 // 关键词
 const keywords = siteConfig.keywords;
 
+// Canonical URL - 固定指向内容主域名，避免多平台部署被判定为重复内容
+const canonicalURL = new URL(Astro.url.pathname, "https://eo.blog.shiosora.top");
+
 // Favicons
 const favicons: Favicon[] =
 	siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFavicons;
